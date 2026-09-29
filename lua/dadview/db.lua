@@ -194,10 +194,10 @@ function M.cancel_all_queries()
 	return count
 end
 
--- Test database connection
-function M.test_connection(url)
-	load_adapters() -- Ensure adapters are loaded
-	return adapters.test_connection(url)
+-- Test database connection asynchronously; callback(success, err)
+function M.test_connection(url, callback)
+	load_adapters()
+	adapters.test_connection(url, callback)
 end
 
 -- Parse database URL

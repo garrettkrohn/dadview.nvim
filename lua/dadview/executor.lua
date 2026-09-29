@@ -20,6 +20,11 @@ local function offset_to_line(lines, offset)
 end
 
 local function _run_query(bufnr, query_text, hl_range)
+	if vim.b[bufnr].dadview_connecting then
+		print("DadView: connection pending…")
+		return
+	end
+
 	local db_url = vim.g.db
 	if not db_url then
 		print("DadView: No database connection set. Connect to a database first.")

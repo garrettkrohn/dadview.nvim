@@ -331,46 +331,46 @@ function M.format_results(output, opts)
 end
 
 -- Test connection
-function M.test_connection(parsed)
+function M.test_connection(parsed, callback)
   local cmd, env = M.build_command(parsed, {})
   if not cmd then
-    return false, env or 'Failed to build command'
+    callback(false, env or 'Failed to build command')
+    return
   end
 
-  -- Create a simple test query
   local temp_file = vim.fn.tempname() .. '.sql'
   local file = io.open(temp_file, 'w')
   if not file then
-    return false, 'Failed to create temp file for connection test'
+    callback(false, 'Failed to create temp file for connection test')
+    return
   end
 
   file:write('SELECT 1 FROM DUAL;\n')
   file:write('EXIT;\n')
   file:close()
 
-  -- Update command to use test file
   table.insert(cmd, '@' .. temp_file)
 
-  local result = vim.system(cmd, {
+  vim.system(cmd, {
     env = env,
     text = true,
-  }):wait()
-
-  -- Clean up temp file
-  vim.fn.delete(temp_file)
-
-  if result.code == 0 then
-    return true, nil
-  else
-    local error_msg = result.stderr or result.stdout or 'Unknown error'
-    -- Extract first meaningful error line
-    for line in error_msg:gmatch('[^\n]+') do
-      if line:match('ORA%-') or line:match('[Ee]rror') then
-        return false, line
+  }, function(result)
+    vim.schedule(function()
+      vim.fn.delete(temp_file)
+      if result.code == 0 then
+        callback(true, nil)
+      else
+        local error_msg = result.stderr or result.stdout or 'Unknown error'
+        for line in error_msg:gmatch('[^\n]+') do
+          if line:match('ORA%-') or line:match('[Ee]rror') then
+            callback(false, line)
+            return
+          end
+        end
+        callback(false, error_msg:match('([^\n]+)'))
       end
-    end
-    return false, error_msg:match('([^\n]+)')
-  end
+    end)
+  end)
 end
 
 -- Helper to execute a query and return output

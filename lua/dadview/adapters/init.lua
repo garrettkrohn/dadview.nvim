@@ -83,25 +83,28 @@ function M.format_results(url, output, opts)
   return adapter.format_results(output, opts or {})
 end
 
--- Test connection
-function M.test_connection(url)
+-- Test connection asynchronously; callback(success, err)
+function M.test_connection(url, callback)
   local adapter, err = M.get_adapter(url)
   if not adapter then
-    return false, err
+    callback(false, err)
+    return
   end
-  
+
   local parsed, parse_err = adapter.parse_url(url)
   if not parsed then
-    return false, parse_err
+    callback(false, parse_err)
+    return
   end
-  
+
   if adapter.test_connection then
-    return adapter.test_connection(parsed)
+    adapter.test_connection(parsed, callback)
+    return
   end
-  
+
   -- Default: try to build command as a connection test
   local cmd, cmd_err = adapter.build_command(parsed, { test = true })
-  return cmd ~= nil, cmd_err
+  callback(cmd ~= nil, cmd_err)
 end
 
 -- Get list of available adapters
