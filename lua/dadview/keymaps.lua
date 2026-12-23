@@ -58,12 +58,11 @@ M.default_query_keymaps = {
 		mode = "v",
 	},
 	["Execute query <CR>"] = {
-		"<C-CR>",
+		"f",
 		function()
 			local bufnr = vim.api.nvim_get_current_buf()
 			require("dadview.executor").execute_query_buffer(bufnr)
 		end,
-		prefix = false,
 	},
 	["Cancel query"] = {
 		"<C-c>",

@@ -175,6 +175,8 @@ function M.build_command(parsed, opts)
     file:write('SET TERMOUT ON\n')            -- Show output on terminal
     file:write('SET MARKUP HTML OFF\n')       -- Disable HTML/ANSI formatting
     file:write('SET SQLFORMAT ANSICONSOLE\n') -- Plain console output
+    -- Oracle DATE carries a time component, but the default NLS format (DD-MON-RR) hides it
+    file:write("ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY-MM-DD HH24:MI:SS';\n")
     file:write('\n')
 
     -- Execute the actual query file
