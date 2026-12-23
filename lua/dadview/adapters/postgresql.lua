@@ -183,20 +183,22 @@ function M.format_results(output, opts)
 end
 
 -- Test connection
-function M.test_connection(parsed)
+function M.test_connection(parsed, callback)
   local cmd, env = M.build_command(parsed, { test = true })
-  
-  local result = vim.system(cmd, {
+
+  vim.system(cmd, {
     env = env,
     text = true,
-  }):wait()
-  
-  if result.code == 0 then
-    return true, nil
-  else
-    local error_msg = result.stderr or result.stdout or 'Unknown error'
-    return false, error_msg:match('([^\n]+)') -- First line of error
-  end
+  }, function(result)
+    vim.schedule(function()
+      if result.code == 0 then
+        callback(true, nil)
+      else
+        local error_msg = result.stderr or result.stdout or 'Unknown error'
+        callback(false, error_msg:match('([^\n]+)'))
+      end
+    end)
+  end)
 end
 
 -- Get table list (bonus feature for future autocomplete)

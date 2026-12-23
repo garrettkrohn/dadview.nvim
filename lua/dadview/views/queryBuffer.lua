@@ -27,7 +27,10 @@ local function find_most_recent_query_file()
 end
 
 -- Create a new query buffer
-function M.new_query_buffer()
+-- opts.conn_name: connection name to use for the filename (falls back to state.state.current_connection)
+function M.new_query_buffer(opts)
+	opts = opts or {}
+
 	-- Open the buffer in a window first
 	-- If DadView is open, use the main window area
 	if state.state.is_open and state.state.winnr and vim.api.nvim_win_is_valid(state.state.winnr) then
@@ -39,6 +42,10 @@ function M.new_query_buffer()
 			end
 		end
 	end
+
+	local conn_name = opts.conn_name
+		or (state.state.current_connection and state.state.current_connection.name)
+		or "unknown"
 
 	-- Check if we should reuse the most recent query file
 	if config.config.reuse_query_buffer then
@@ -54,11 +61,6 @@ function M.new_query_buffer()
 				keymap.setup_query_buffer_keymaps(bufnr)
 			end
 
-			-- Set database URL for completion
-			if state.state.current_connection and state.state.current_connection.url then
-				vim.b[bufnr].db = state.state.current_connection.url
-			end
-
 			return bufnr
 		end
 	end
@@ -68,7 +70,6 @@ function M.new_query_buffer()
 	local bufnr = vim.api.nvim_get_current_buf()
 
 	-- Generate a unique name based on connection and timestamp
-	local conn_name = state.state.current_connection and state.state.current_connection.name or "unknown"
 	local timestamp = os.date("%Y%m%d_%H%M%S")
 	local filename = string.format("query_%s_%s.sql", conn_name, timestamp)
 
@@ -84,10 +85,7 @@ function M.new_query_buffer()
 	-- Mark this as a DadView query buffer
 	vim.b[bufnr].dadview_query_buffer = true
 
-	-- Set database URL for completion (compatible with vim-dadbod convention)
-	if state.state.current_connection and state.state.current_connection.url then
-		vim.b[bufnr].db = state.state.current_connection.url
-	end
+	-- vim.b.db and vim.g.db are set by connections.set_connection after the async test succeeds
 
 	-- Set buffer options - filetype last to trigger autocmds properly
 	vim.api.nvim_buf_set_option(bufnr, "buftype", "")

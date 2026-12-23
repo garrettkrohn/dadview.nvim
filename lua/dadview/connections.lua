@@ -45,34 +45,48 @@ function M.set_connection(connection, opts)
 	opts = opts or {}
 
 	if not connection then
-		print("DadView: No connection provided")
-		return false
+		vim.notify("DadView: No connection provided", vim.log.levels.ERROR)
+		return
 	end
 
 	if not connection.url then
-		print("DadView: Connection missing URL: " .. (connection.name or "unknown"))
-		return false
+		vim.notify("DadView: Connection missing URL: " .. (connection.name or "unknown"), vim.log.levels.ERROR)
+		return
 	end
 
-	-- Test connection first
-	local success, err = db.test_connection(connection.url)
-	if not success then
-		print("DadView: Failed to connect to " .. connection.name .. ": " .. (err or "unknown error"))
-		return false
-	end
-
-	-- Set global db for current connection
-	vim.g.db = connection.url
-	state.state.current_connection = connection
-
-	print("DadView: Connected to " .. connection.name)
-
-	-- Open new query buffer if requested (default: true)
+	-- Open query buffer immediately so the user isn't waiting
+	local bufnr = nil
 	if opts.open_query_buffer ~= false then
-		queryBuffer.new_query_buffer()
+		bufnr = queryBuffer.new_query_buffer({ conn_name = connection.name })
+		if bufnr then
+			vim.b[bufnr].dadview_connecting = true
+		end
 	end
 
-	return true
+	vim.notify("DadView: connecting to " .. connection.name .. "…")
+
+	db.test_connection(connection.url, function(success, err)
+		if not success then
+			if bufnr then
+				vim.b[bufnr].dadview_connecting = nil
+			end
+			vim.notify(
+				"DadView: failed to connect to " .. connection.name .. ": " .. (err or "unknown error"),
+				vim.log.levels.ERROR
+			)
+			return
+		end
+
+		vim.g.db = connection.url
+		state.state.current_connection = connection
+
+		if bufnr then
+			vim.b[bufnr].db = connection.url
+			vim.b[bufnr].dadview_connecting = nil
+		end
+
+		vim.notify("DadView: connected to " .. connection.name)
+	end)
 end
 
 return M
